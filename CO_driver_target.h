@@ -67,10 +67,11 @@ extern "C" {
      | CO_CONFIG_GLOBAL_FLAG_TIMERNEXT | CO_CONFIG_GLOBAL_FLAG_OD_DYNAMIC)
 #endif
 
+/* Callback is necessary also in single thread, see CO_epoll_initCANopenMain() */
 #ifndef CO_CONFIG_EM
 #define CO_CONFIG_EM                                                                                                   \
     (CO_CONFIG_EM_PRODUCER | CO_CONFIG_EM_PROD_CONFIGURABLE | CO_CONFIG_EM_PROD_INHIBIT | CO_CONFIG_EM_HISTORY         \
-     | CO_CONFIG_EM_STATUS_BITS | CO_CONFIG_EM_CONSUMER | CO_CONFIG_GLOBAL_FLAG_CALLBACK_PRE                           \
+     | CO_CONFIG_EM_STATUS_BITS | CO_CONFIG_EM_CONSUMER | CO_CONFIG_FLAG_CALLBACK_PRE                                  \
      | CO_CONFIG_GLOBAL_FLAG_TIMERNEXT)
 #endif
 

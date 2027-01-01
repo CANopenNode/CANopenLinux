@@ -208,7 +208,7 @@ CO_epoll_processLast(CO_epoll_t* ep) {
 }
 
 /* MAINLINE *******************************************************************/
-#ifndef CO_SINGLE_THREAD
+#if !defined CO_SINGLE_THREAD || ((CO_CONFIG_EM) & CO_CONFIG_FLAG_CALLBACK_PRE)
 /* Send event to wake CO_epoll_processMain() */
 static void
 wakeupCallback(void* object) {
@@ -229,27 +229,30 @@ CO_epoll_initCANopenMain(CO_epoll_t* ep, CO_t* co) {
     }
 
 #ifndef CO_SINGLE_THREAD
-
     /* Configure LSS slave callback function */
 #if (CO_CONFIG_LSS) & CO_CONFIG_FLAG_CALLBACK_PRE
 #if (CO_CONFIG_LSS) & CO_CONFIG_LSS_SLAVE
     CO_LSSslave_initCallbackPre(co->LSSslave, (void*)ep, wakeupCallback);
 #endif
 #endif
+#endif /* CO_SINGLE_THREAD */
 
     if (co->nodeIdUnconfigured) {
         return;
     }
 
     /* Configure callback functions */
+    /* Necessary also in single thread: CO_process() sends emergencies before it processes other objects, for example
+     * Heartbeat consumer. If these report an error, then CO_process() must be called again to send it. */
+#if (CO_CONFIG_EM) & CO_CONFIG_FLAG_CALLBACK_PRE
+    CO_EM_initCallbackPre(co->em, (void*)ep, wakeupCallback);
+#endif
+#ifndef CO_SINGLE_THREAD
 #if (CO_CONFIG_NMT) & CO_CONFIG_FLAG_CALLBACK_PRE
     CO_NMT_initCallbackPre(co->NMT, (void*)ep, wakeupCallback);
 #endif
 #if (CO_CONFIG_HB_CONS) & CO_CONFIG_FLAG_CALLBACK_PRE
     CO_HBconsumer_initCallbackPre(co->HBcons, (void*)ep, wakeupCallback);
-#endif
-#if (CO_CONFIG_EM) & CO_CONFIG_FLAG_CALLBACK_PRE
-    CO_EM_initCallbackPre(co->em, (void*)ep, wakeupCallback);
 #endif
 #if (CO_CONFIG_SDO_SRV) & CO_CONFIG_FLAG_CALLBACK_PRE
     CO_SDOserver_initCallbackPre(&co->SDOserver[0], (void*)ep, wakeupCallback);
